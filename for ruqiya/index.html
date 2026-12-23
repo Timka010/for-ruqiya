@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You, Ruqiya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-blush: #fdf2f4;
+      --bg-cream: #fffaf5;
+      --rose: #8b2e46;
+      --rose-soft: #b85d75;
+      --gold: #d4a373;
+      --text-main: #4a2c36;
+      --text-muted: #7a5661;
+      --card-bg: #ffffff;
+      --shadow: 0 14px 38px rgba(139, 46, 70, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: radial-gradient(circle at top, #ffeef2 0%, var(--bg-cream) 48%, var(--bg-blush) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      line-height: 1.75;
+    }
+
+    canvas#petals-canvas,
+    canvas#confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    canvas#confetti-canvas { z-index: 50; }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 44px 20px 88px;
+      text-align: center;
+    }
+
+    header { padding: 36px 10px 24px; }
+
+    .script-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(3.3rem, 8.5vw, 5.5rem);
+      color: var(--rose);
+      font-weight: 400;
+      line-height: 1.1;
+      text-shadow: 0 6px 22px rgba(139, 46, 70, 0.15);
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+      font-style: italic;
+    }
+
+    section { margin: 64px auto; }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+      color: var(--rose);
+      margin-bottom: 10px;
+    }
+
+    .section-desc {
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      font-size: 0.98rem;
+    }
+
+    .envelope-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .envelope {
+      position: relative;
+      width: 320px;
+      height: 210px;
+      background: linear-gradient(145deg, #f8dfe6, #efd0d9);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(212, 163, 115, 0.55);
+    }
+    .envelope:hover { transform: translateY(-6px); }
+
+    .envelope::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-left: 160px solid transparent;
+      border-right: 160px solid transparent;
+      border-top: 116px solid #e6b8c5;
+      transform-origin: top;
+      transition: transform 0.65s ease;
+      z-index: 3;
+    }
+    .envelope.open::before { transform: rotateX(180deg); z-index: 0; }
+
+    .wax-seal {
+      position: relative;
+      z-index: 4;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #c04c69, var(--rose));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      box-shadow: 0 8px 18px rgba(139, 46, 70, 0.35);
+      border: 2px solid var(--gold);
+      transition: opacity 0.4s ease;
+    }
+    .envelope.open .wax-seal { opacity: 0; pointer-events: none; }
+
+    .letter-card {
+      display: none;
+      max-width: 690px;
+      width: 100%;
+      background: var(--card-bg);
+      padding: 42px 36px;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(212, 163, 115, 0.5);
+      text-align: left;
+      animation: fadeInUp 0.7s ease forwards;
+    }
+    .letter-card.visible { display: block; }
+
+    .letter-salutation {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.35rem;
+      color: var(--rose);
+      margin-bottom: 14px;
+    }
+
+    .letter-body {
+      white-space: pre-wrap;
+      font-size: 1.06rem;
+      color: var(--text-main);
+      margin-bottom: 22px;
+      outline: none;
+    }
+
+    .letter-signature {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.05rem;
+      color: var(--rose);
+      text-align: right;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: none;
+      font-family: 'Lora', serif;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--rose), #a83c58);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(139, 46, 70, 0.26);
+    }
+    .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.05); }
+    .btn-outline {
+      background: transparent;
+      color: var(--rose);
+      border: 1.5px solid var(--rose);
+    }
+    .btn-outline:hover { background: rgba(139, 46, 70, 0.08); }
+
+    .reason-card {
+      max-width: 580px;
+      margin: 0 auto 18px;
+      background: var(--card-bg);
+      padding: 38px 30px;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(212, 163, 115, 0.45);
+      cursor: pointer;
+      min-height: 156px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+    .reason-card:hover { transform: scale(1.02); }
+    .reason-number {
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .reason-text { font-size: 1.2rem; font-style: italic; }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 26px;
+      margin-top: 20px;
+    }
+    .polaroid {
+      background: #fff;
+      padding: 14px 14px 28px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      transform: rotate(var(--tilt, 0deg));
+      transition: transform 0.3s ease;
+      cursor: pointer;
+    }
+    .polaroid:hover { transform: rotate(0deg) scale(1.04); z-index: 5; }
+    .photo-box {
+      width: 100%;
+      aspect-ratio: 4 / 4;
+      background: #f9eaee;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--rose-soft);
+      font-size: 0.92rem;
+      padding: 12px;
+      text-align: center;
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .polaroid-caption {
+      margin-top: 12px;
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.6rem;
+      color: var(--rose);
+      outline: none;
+    }
+
+    .closing-box {
+      background: var(--card-bg);
+      padding: 48px 28px;
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(212, 163, 115, 0.5);
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    #response-msg {
+      margin-top: 22px;
+      font-size: 1.12rem;
+      color: var(--rose);
+      font-style: italic;
+      min-height: 30px;
+    }
+
+    footer { margin-top: 56px; font-size: 0.92rem; color: var(--text-muted); }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="petals-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="container">
+    <header>
+      <h1 class="script-title">I'm Truly Sorry, Ruqiya</h1>
+      <p class="subtitle">I made this little corner of the internet just to remind you how much you mean to me, Ruqiya.</p>
+    </header>
+
+    <section>
+      <h2 class="section-title">A Letter From My Heart</h2>
+      <p class="section-desc">Tap the envelope to open my note to you.</p>
+      <div class="envelope-wrapper">
+        <div class="envelope" id="envelope" title="Open letter">
+          <div class="wax-seal">❤</div>
+        </div>
+        <div class="letter-card" id="letter-card">
+          <div class="letter-salutation" id="salutation" contenteditable="false">My Dearest Ruqiya,</div>
+          <div class="letter-body" id="letter-body" contenteditable="false">Ruqiya, I know words can't instantly erase the hurt I caused, and I never want to make excuses for my mistakes. You deserve patience, kindness, and my very best every single day.
+
+When I pause and think about my life, every bright moment has your smile in it. I am deeply sorry for letting you down. I love you more than I sometimes know how to show, and I promise to listen better, care deeper, and cherish us the way you deserve.
+
+Take all the time you need, Ruqiya. I'm right here whenever you're ready to talk.</div>
+          <div class="letter-signature" id="signature" contenteditable="false">Always yours, Me</div>
+          <div style="margin-top: 24px; text-align: center;">
+            <button class="btn btn-outline" id="edit-letter-btn">Edit Letter</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Reasons Why I Love You, Ruqiya</h2>
+      <p class="section-desc">Click the card to reveal another reason.</p>
+      <div class="reason-card" id="reason-card">
+        <div class="reason-number" id="reason-number">Reason #1</div>
+        <div class="reason-text" id="reason-text">The way your laugh, Ruqiya, instantly turns my hardest day into my favorite one.</div>
+      </div>
+      <button class="btn btn-primary" id="next-reason-btn">Next Reason ♥</button>
+    </section>
+
+    <section>
+      <h2 class="section-title">Our Little Memories</h2>
+      <p class="section-desc">Click any frame to add a favorite photo of us together.</p>
+      <div class="gallery">
+        <div class="polaroid" style="--tilt: -2.5deg;">
+          <div class="photo-box" data-slot="0">Click to add photo</div>
+          <div class="polaroid-caption" contenteditable="true">Ruqiya's smile</div>
+        </div>
+        <div class="polaroid" style="--tilt: 2deg;">
+          <div class="photo-box" data-slot="1">Click to add photo</div>
+          <div class="polaroid-caption" contenteditable="true">Unforgettable day</div>
+        </div>
+        <div class="polaroid" style="--tilt: -1.5deg;">
+          <div class="photo-box" data-slot="2">Click to add photo</div>
+          <div class="polaroid-caption" contenteditable="true">Us forever</div>
+        </div>
+        <div class="polaroid" style="--tilt: 2.8deg;">
+          <div class="photo-box" data-slot="3">Click to add photo</div>
+          <div class="polaroid-caption" contenteditable="true">Pure happiness</div>
+        </div>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display: none;" />
+    </section>
+
+    <section>
+      <div class="closing-box">
+        <h2 class="section-title">Can we start fresh, Ruqiya?</h2>
+        <p class="section-desc">No pressure at all—your feelings always come first.</p>
+        <div>
+          <button class="btn btn-primary" id="forgive-btn">Yes, I forgive you ♥</button>
+          <button class="btn btn-outline" id="time-btn">I need a little more time</button>
+        </div>
+        <div id="response-msg"></div>
+      </div>
+    </section>
+
+    <footer>Made with all my love & sincerity for Ruqiya.</footer>
+  </div>
+
+  <script>
+    const pCanvas = document.getElementById('petals-canvas');
+    const pCtx = pCanvas.getContext('2d');
+    const cCanvas = document.getElementById('confetti-canvas');
+    const cCtx = cCanvas.getContext('2d');
+    let petals = [], confetti = [];
+
+    function resizeCanvases() {
+      pCanvas.width = cCanvas.width = window.innerWidth;
+      pCanvas.height = cCanvas.height = window.innerHeight;
+    }
+    resizeCanvases();
+    window.addEventListener('resize', resizeCanvases);
+
+    for (let i = 0; i < 28; i++) {
+      petals.push({
+        x: Math.random() * pCanvas.width,
+        y: Math.random() * pCanvas.height,
+        r: 5 + Math.random() * 6,
+        speedY: 0.6 + Math.random() * 1.1,
+        speedX: -0.4 + Math.random() * 0.8,
+        angle: Math.random() * Math.PI * 2,
+        spin: -0.02 + Math.random() * 0.04,
+        color: Math.random() > 0.5 ? 'rgba(232, 168, 184, 0.58)' : 'rgba(212, 163, 115, 0.38)'
+      });
+    }
+
+    function drawPetals() {
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      for (const p of petals) {
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.angle) * 0.3;
+        p.angle += p.spin;
+        if (p.y > pCanvas.height + 20) { p.y = -20; p.x = Math.random() * pCanvas.width; }
+        pCtx.save();
+        pCtx.translate(p.x, p.y);
+        pCtx.rotate(p.angle);
+        pCtx.fillStyle = p.color;
+        pCtx.beginPath();
+        pCtx.ellipse(0, 0, p.r, p.r * 0.6, 0, 0, Math.PI * 2);
+        pCtx.fill();
+        pCtx.restore();
+      }
+      requestAnimationFrame(drawPetals);
+    }
+    drawPetals();
+
+    const envelope = document.getElementById('envelope');
+    const letterCard = document.getElementById('letter-card');
+    envelope.addEventListener('click', () => {
+      envelope.classList.add('open');
+      setTimeout(() => letterCard.classList.add('visible'), 350);
+    });
+
+    const editBtn = document.getElementById('edit-letter-btn');
+    const salutation = document.getElementById('salutation');
+    const letterBody = document.getElementById('letter-body');
+    const signature = document.getElementById('signature');
+    let isEditing = false;
+    editBtn.addEventListener('click', () => {
+      isEditing = !isEditing;
+      salutation.contentEditable = letterBody.contentEditable = signature.contentEditable = isEditing;
+      editBtn.textContent = isEditing ? 'Save Letter' : 'Edit Letter';
+      if (isEditing) letterBody.focus();
+    });
+
+    const reasons = [
+      "The way your laugh, Ruqiya, instantly turns my hardest day into my favorite one.",
+      "How kind and gentle your heart is, even when the world is loud.",
+      "Every quiet moment with you feels like home.",
+      "Your eyes light up whenever you talk about the things you love.",
+      "You make me want to be a better, softer, and wiser person every day.",
+      "Even our silly little conversations are the highlight of my week."
+    ];
+    let rIndex = 0;
+    const reasonNum = document.getElementById('reason-number');
+    const reasonText = document.getElementById('reason-text');
+    function showNextReason() {
+      rIndex = (rIndex + 1) % reasons.length;
+      reasonNum.textContent = `Reason #${rIndex + 1}`;
+      reasonText.textContent = reasons[rIndex];
+    }
+    document.getElementById('reason-card').addEventListener('click', showNextReason);
+    document.getElementById('next-reason-btn').addEventListener('click', showNextReason);
+
+    const photoInput = document.getElementById('photo-input');
+    let activeBox = null;
+    document.querySelectorAll('.photo-box').forEach(box => {
+      box.addEventListener('click', () => { activeBox = box; photoInput.click(); });
+    });
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !activeBox) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => { activeBox.innerHTML = `<img src="${ev.target.result}" alt="Memory" />`; };
+      reader.readAsDataURL(file);
+    });
+
+    const responseMsg = document.getElementById('response-msg');
+    let confettiRunning = false;
+    function launchConfetti() {
+      const colors = ['#8b2e46', '#d4a373', '#f4b6c2', '#ffd166', '#ffffff'];
+      for (let i = 0; i < 140; i++) {
+        confetti.push({
+          x: cCanvas.width / 2,
+          y: cCanvas.height * 0.65,
+          vx: (Math.random() - 0.5) * 15,
+          vy: -6 - Math.random() * 11,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          gravity: 0.25,
+          life: 110 + Math.random() * 60
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        const frame = () => {
+          cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+          confetti = confetti.filter(p => p.life > 0);
+          for (const p of confetti) {
+            p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.life -= 1;
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(p.x, p.y, p.size, p.size * 0.6);
+          }
+          if (confetti.length > 0) requestAnimationFrame(frame);
+          else confettiRunning = false;
+        };
+        frame();
+      }
+    }
+
+    document.getElementById('forgive-btn').addEventListener('click', () => {
+      responseMsg.textContent = "Thank you for giving me another chance, Ruqiya. I promise to treasure every moment with you. ♥";
+      launchConfetti();
+    });
+    document.getElementById('time-btn').addEventListener('click', () => {
+      responseMsg.textContent = "I completely understand, Ruqiya. Take all the space you need—I'll be right here waiting with an open heart.";
+    });
+  </script>
+</body>
+</html>
